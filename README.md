@@ -7,6 +7,8 @@
 
 # Open Recruit
 
+Part of the [Clawnify v1 library](https://www.clawnify.com/v1/applicant-tracking?utm_source=github&utm_medium=readme&utm_campaign=OpenRecruit): working internal apps you add to your workspace and adapt to your business.
+
 Applicant tracking with your own careers site — where the AI's screening is **checked, not trusted**.
 
 Post a job, take applications, run a hiring pipeline, and let your AI agent read every CV against the requirements you wrote. Each thing it marks as *met* has to carry a quote from the candidate's own CV, and the app finds that quote in the document before it will count it. One it cannot find is shown as **unverified** and counts for nothing.
