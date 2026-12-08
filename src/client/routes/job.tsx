@@ -5,18 +5,20 @@ import { api, type Application, type Criterion, type Job, type Question, type St
 import {
   Avatar,
   Badge,
+  buttonLinkClass,
   Button,
   Card,
   Chip,
   Empty,
-  Eyebrow,
+  CardTitle,
   Field,
   Input,
   Modal,
   Pill,
-  Segmented,
+  PageSkeleton,
   Select,
   Textarea,
+  Tabs,
   Toolbar,
   Zone,
 } from "../components/ui";
@@ -80,7 +82,7 @@ export default function JobPage() {
     return (
       <>
         <Toolbar title="Job" />
-        <div className="p-6">{error ? <p className="text-sm text-danger">{error}</p> : null}</div>
+        {error ? <div className="p-6"><p className="text-sm text-danger">{error}</p></div> : <PageSkeleton />}
       </>
     );
   }
@@ -90,7 +92,7 @@ export default function JobPage() {
       <Toolbar title={job.title} subtitle={[job.department, job.status].filter(Boolean).join(" · ")}>
         {job.status === "published" ? (
           <a
-            className="inline-flex h-8 items-center gap-1.5 rounded-sm border border-border bg-surface px-2 text-sm font-medium text-foreground hover:bg-sunken"
+            className={buttonLinkClass}
             href={`/careers/${job.slug}`}
             target="_blank"
             rel="noopener"
@@ -112,28 +114,26 @@ export default function JobPage() {
         </Button>
       </Toolbar>
 
+      <Tabs
+        value={tab}
+        onChange={setTab}
+        options={[
+          { value: "pipeline", label: "Pipeline" },
+          { value: "description", label: "Description" },
+          { value: "requirements", label: "Requirements", count: job.criteria.length || undefined },
+          { value: "form", label: "Application form" },
+          { value: "stages", label: "Stages" },
+          { value: "promote", label: "Promote" },
+        ]}
+      />
+
       <div className="p-6">
         {error ? <p className="mb-4 text-sm text-danger">{error}</p> : null}
         {notice ? (
-          <div className="mb-4 whitespace-pre-wrap rounded-lg border border-border bg-sunken p-4 text-[0.8125rem] text-muted">
+          <div className="mb-4 whitespace-pre-wrap rounded-md bg-sunken p-4 text-[0.8125rem] text-muted">
             {notice}
           </div>
         ) : null}
-
-        <div className="mb-4">
-          <Segmented
-            value={tab}
-            onChange={setTab}
-            options={[
-              { value: "pipeline", label: "Pipeline" },
-              { value: "description", label: "Description" },
-              { value: "requirements", label: `Requirements${job.criteria.length ? ` (${job.criteria.length})` : ""}` },
-              { value: "form", label: "Application form" },
-              { value: "stages", label: "Stages" },
-              { value: "promote", label: "Promote" },
-            ]}
-          />
-        </div>
 
         {tab === "pipeline" ? <Pipeline board={board} onChange={load} setError={setError} /> : null}
         {tab === "description" ? <Description job={job} onSaved={load} /> : null}
@@ -203,8 +203,8 @@ function Pipeline({
                   if (dragging) void move(dragging, stage.id);
                   setDragging(null);
                 }}
-                className={`w-72 shrink-0 rounded-lg border p-2 transition-colors ${
-                  over === stage.id ? "border-primary bg-[color-mix(in_srgb,var(--primary)_6%,transparent)]" : "border-transparent"
+                className={`w-72 shrink-0 rounded-md p-2 transition-colors ${
+                  over === stage.id ? "bg-sunken shadow-[inset_0_0_0_1px_var(--ring)]" : ""
                 }`}
               >
                 <div className="flex items-center justify-between gap-2 px-1 pb-2">
@@ -231,10 +231,10 @@ function Pipeline({
                     />
                   ))}
                   {stage.applications.length === 0 ? (
-                    <p className="px-1 py-6 text-center text-xs text-faint">Empty</p>
+                    <p className="px-1 py-6 text-center text-xs text-muted">Empty</p>
                   ) : null}
                   {stage.total > stage.applications.length ? (
-                    <p className="px-1 text-center text-[0.6875rem] text-faint">
+                    <p className="px-1 text-center text-xs text-muted">
                       +{stage.total - stage.applications.length} more
                     </p>
                   ) : null}
@@ -277,7 +277,7 @@ function CandidateCard({
       draggable
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
-      className="group rounded-lg border border-border bg-surface p-2.5 transition-colors hover:bg-sunken"
+      className="group rounded-md shadow-edge bg-surface p-2.5 transition-colors hover:bg-sunken"
     >
       <div className="flex items-start gap-2">
         <GripVertical className="mt-0.5 size-3.5 shrink-0 text-faint" aria-hidden="true" />
@@ -287,12 +287,12 @@ function CandidateCard({
             {application.candidate_name}
           </Link>
           {application.candidate_headline ? (
-            <p className="truncate text-[0.6875rem] text-muted">{application.candidate_headline}</p>
+            <p className="truncate text-xs text-muted">{application.candidate_headline}</p>
           ) : null}
         </div>
         {score !== null ? (
           <span
-            className="data shrink-0 text-[0.6875rem] font-semibold text-success"
+            className="data shrink-0 text-xs font-semibold text-success"
             title={`${application.must_have_met} of ${application.must_have_total} must-haves verified`}
           >
             {score}%
@@ -315,7 +315,7 @@ function CandidateCard({
         aria-label={`Move ${application.candidate_name} to another stage`}
         value={application.stage_id ?? ""}
         onChange={(e) => onMove(e.target.value)}
-        className="mt-2 h-7 text-[0.6875rem]"
+        className="mt-2 h-7! text-[0.8125rem]!"
       >
         {stages.map((stage) => (
           <option key={stage.id} value={stage.id}>
@@ -376,7 +376,7 @@ function Description({ job, onSaved }: { job: Job; onSaved: () => Promise<void> 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <Zone>
-            <Eyebrow>The posting</Eyebrow>
+            <CardTitle>The posting</CardTitle>
             <div className="mt-3 space-y-3">
               <Field label="Job title">
                 <Input name="title" defaultValue={job.title} required />
@@ -397,7 +397,7 @@ function Description({ job, onSaved }: { job: Job; onSaved: () => Promise<void> 
         <div className="space-y-4">
           <Card>
             <Zone>
-              <Eyebrow>Details</Eyebrow>
+              <CardTitle>Details</CardTitle>
               <div className="mt-3 space-y-3">
                 <Field label="Department">
                   <Input name="department" defaultValue={job.department} />
@@ -422,7 +422,7 @@ function Description({ job, onSaved }: { job: Job; onSaved: () => Promise<void> 
               </div>
             </Zone>
             <Zone>
-              <Eyebrow>Where</Eyebrow>
+              <CardTitle>Where</CardTitle>
               <div className="mt-3 space-y-3">
                 <Field label="Workplace">
                   <Select name="workplace" defaultValue={job.workplace}>
@@ -441,7 +441,7 @@ function Description({ job, onSaved }: { job: Job; onSaved: () => Promise<void> 
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <Field label="Country" hint="Two letters.">
-                    <Input name="location_country" defaultValue={job.location_country} maxLength={2} className="uppercase" />
+                    <Input name="location_country" defaultValue={job.location_country} maxLength={2} onInput={(e) => { e.currentTarget.value = e.currentTarget.value.toUpperCase(); }} />
                   </Field>
                   <Field label="Postcode">
                     <Input name="location_postal" defaultValue={job.location_postal} />
@@ -453,7 +453,7 @@ function Description({ job, onSaved }: { job: Job; onSaved: () => Promise<void> 
               </div>
             </Zone>
             <Zone>
-              <Eyebrow>Pay</Eyebrow>
+              <CardTitle>Pay</CardTitle>
               <div className="mt-3 space-y-3">
                 <div className="grid grid-cols-2 gap-2">
                   <Field label="From">
@@ -465,7 +465,7 @@ function Description({ job, onSaved }: { job: Job; onSaved: () => Promise<void> 
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <Field label="Currency">
-                    <Input name="salary_currency" defaultValue={job.salary_currency} maxLength={3} className="uppercase" />
+                    <Input name="salary_currency" defaultValue={job.salary_currency} maxLength={3} onInput={(e) => { e.currentTarget.value = e.currentTarget.value.toUpperCase(); }} />
                   </Field>
                   <Field label="Per">
                     <Select name="salary_unit" defaultValue={job.salary_unit}>
@@ -539,7 +539,7 @@ function Requirements({ job, onSaved }: { job: Job & { criteria: Criterion[] }; 
   return (
     <Card>
       <Zone>
-        <Eyebrow right={`${rows.filter((r) => r.weight === "must_have").length} must-have`}>What this role requires</Eyebrow>
+        <CardTitle right={`${rows.filter((r) => r.weight === "must_have").length} must-have`}>What this role requires</CardTitle>
         <p className="mt-2 max-w-2xl text-[0.8125rem] text-muted">
           These are what a candidate is screened against. The label is the column header; the detail is the actual bar —
           &ldquo;Kubernetes&rdquo; against &ldquo;has run it in production, not just a course&rdquo;. Only must-haves count
@@ -553,7 +553,7 @@ function Requirements({ job, onSaved }: { job: Job & { criteria: Criterion[] }; 
         ) : (
           <div className="space-y-3">
             {rows.map((row, index) => (
-              <div key={index} className="rounded-lg border border-border p-3">
+              <div key={index} className="rounded-md shadow-edge p-3">
                 <div className="flex items-start gap-2">
                   <div className="grid flex-1 gap-2 sm:grid-cols-[1fr_9rem_8rem]">
                     <Input
@@ -656,7 +656,7 @@ function ApplicationForm({ job, onSaved }: { job: Job & { questions: Question[] 
   return (
     <Card>
       <Zone>
-        <Eyebrow>Questions on the application form</Eyebrow>
+        <CardTitle>Questions on the application form</CardTitle>
         <p className="mt-2 max-w-2xl text-[0.8125rem] text-muted">
           Name, email and CV are always asked. Anything here is asked as well.
         </p>
@@ -667,7 +667,7 @@ function ApplicationForm({ job, onSaved }: { job: Job & { questions: Question[] 
         ) : (
           <div className="space-y-3">
             {rows.map((row, index) => (
-              <div key={index} className="rounded-lg border border-border p-3">
+              <div key={index} className="rounded-md shadow-edge p-3">
                 <div className="flex items-start gap-2">
                   <div className="grid flex-1 gap-2 sm:grid-cols-[1fr_10rem]">
                     <Input
@@ -711,7 +711,7 @@ function ApplicationForm({ job, onSaved }: { job: Job & { questions: Question[] 
                       value={row.knockout_value}
                       onChange={(e) => update(index, { knockout_value: e.target.value })}
                       placeholder="e.g. No"
-                      className="h-7 w-24"
+                      className="h-7! w-24"
                     />
                   </label>
                 </div>
@@ -779,7 +779,7 @@ function Stages({
   return (
     <Card>
       <Zone>
-        <Eyebrow right={`${job.stages.length} stages`}>Pipeline</Eyebrow>
+        <CardTitle right={`${job.stages.length} stages`}>Pipeline</CardTitle>
         <p className="mt-2 max-w-2xl text-[0.8125rem] text-muted">
           The first stages and the last are fixed — applying, sourcing and hiring are defined in terms of them. A stage
           limit flags anyone who has been sitting there too long, which is how a forgotten candidate becomes a visible one.
@@ -788,7 +788,7 @@ function Stages({
       <Zone>
         <ul className="space-y-2">
           {job.stages.map((stage) => (
-            <li key={stage.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-border p-2.5">
+            <li key={stage.id} className="flex flex-wrap items-center gap-2 rounded-md shadow-edge p-2.5">
               <span className="size-2 shrink-0 rounded-full" style={{ background: stage.color || "var(--faint)" }} aria-hidden="true" />
               <Input
                 defaultValue={stage.name}
@@ -844,8 +844,8 @@ function Stages({
               <Input name="name" required placeholder="e.g. Take-home task" />
             </Field>
           </div>
-          <div className="flex justify-end gap-2 border-t border-border px-5 py-3">
-            <Button onClick={() => setAdding(false)}>Cancel</Button>
+          <div className="flex justify-end gap-2 px-5 pb-5">
+            <Button variant="ghost" onClick={() => setAdding(false)}>Cancel</Button>
             <Button type="submit" variant="primary">
               Add stage
             </Button>
@@ -871,7 +871,7 @@ function Promote({ job }: { job: Job }) {
   return (
     <Card>
       <Zone>
-        <Eyebrow>Where this job appears</Eyebrow>
+        <CardTitle>Where this job appears</CardTitle>
         <p className="mt-2 max-w-2xl text-[0.8125rem] text-muted">
           Every published job carries machine-readable structured data and appears in the feed below. That is what gets a
           posting into job search results without an ad budget — no board contract, no per-post fee.
@@ -880,17 +880,17 @@ function Promote({ job }: { job: Job }) {
 
       {missing.length ? (
         <Zone>
-          <div className="rounded-lg border border-border bg-warning-tint p-3 text-[0.8125rem] text-warning">
+          <div className="rounded-md bg-warning-tint p-3 text-[0.8125rem] text-warning">
             This posting is missing {missing.join(", ")}. Until then it will not be picked up.
           </div>
         </Zone>
       ) : null}
 
       <Zone>
-        <Eyebrow>Links</Eyebrow>
+        <CardTitle>Links</CardTitle>
         <dl className="mt-3 space-y-3 text-[0.8125rem]">
           <div>
-            <dt className="text-xs font-semibold text-muted">Public posting</dt>
+            <dt className="section-label">Public posting</dt>
             <dd>
               <a className="link break-all" href={url} target="_blank" rel="noopener">
                 {url}
@@ -898,7 +898,7 @@ function Promote({ job }: { job: Job }) {
             </dd>
           </div>
           <div>
-            <dt className="text-xs font-semibold text-muted">Job feed — give this URL to any board that accepts one</dt>
+            <dt className="section-label">Job feed — give this URL to any board that accepts one</dt>
             <dd>
               <a className="link break-all" href={feed} target="_blank" rel="noopener">
                 {feed}
@@ -906,9 +906,9 @@ function Promote({ job }: { job: Job }) {
             </dd>
           </div>
           <div>
-            <dt className="text-xs font-semibold text-muted">Embed your openings on your own site</dt>
+            <dt className="section-label">Embed your openings on your own site</dt>
             <dd>
-              <code className="mt-1 block rounded-sm border border-border bg-sunken p-2 text-[0.75rem] break-all">{widget}</code>
+              <code className="mt-1 block rounded-sm bg-sunken p-2 text-xs break-all">{widget}</code>
             </dd>
           </div>
         </dl>

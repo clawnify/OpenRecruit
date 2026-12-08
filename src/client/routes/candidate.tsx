@@ -16,18 +16,20 @@ import {
 import {
   Avatar,
   Badge,
+  buttonLinkClass,
   Button,
   Card,
   Chip,
   Empty,
-  Eyebrow,
+  CardTitle,
   Field,
   Input,
   Modal,
   Pill,
-  Segmented,
+  PageSkeleton,
   Select,
   Textarea,
+  Tabs,
   Toolbar,
   Zone,
 } from "../components/ui";
@@ -73,7 +75,7 @@ export default function CandidatePage() {
     return (
       <>
         <Toolbar title="Candidate" />
-        <div className="p-6">{error ? <p className="text-sm text-danger">{error}</p> : null}</div>
+        {error ? <div className="p-6"><p className="text-sm text-danger">{error}</p></div> : <PageSkeleton />}
       </>
     );
   }
@@ -83,7 +85,7 @@ export default function CandidatePage() {
       <Toolbar
         title={
           <span className="flex items-center gap-2">
-            <Avatar name={candidate.name} />
+            <Avatar name={candidate.name} size={22} />
             {candidate.name}
           </span>
         }
@@ -92,21 +94,54 @@ export default function CandidatePage() {
         {application ? <StageControl application={application} onChange={load} setError={setError} /> : null}
       </Toolbar>
 
+      <Tabs
+        value={tab}
+        onChange={setTab}
+        options={[
+          { value: "overview", label: "Overview" },
+          { value: "files", label: "Files", count: candidate.attachments.length },
+          { value: "notes", label: "Notes" },
+          { value: "evaluations", label: "Evaluations" },
+          { value: "messages", label: "Messages" },
+          { value: "activity", label: "Activity" },
+        ]}
+      >
+        {application ? (
+          <Button
+            onClick={() =>
+              void api
+                .screenOne(application.id)
+                .then((result) =>
+                  setNotice(
+                    result.dispatched
+                      ? "Handed to your agent. Verdicts appear on the overview as it reads."
+                      : `${result.error ?? "Your agent could not be reached."}\n\n${result.brief}`,
+                  ),
+                )
+                .catch((err) => setError((err as Error).message))
+            }
+          >
+            <ScanSearch className="size-4" />
+            Screen
+          </Button>
+        ) : null}
+      </Tabs>
+
       <div className="p-6">
         {error ? <p className="mb-4 text-sm text-danger">{error}</p> : null}
         {notice ? (
-          <div className="mb-4 whitespace-pre-wrap rounded-lg border border-border bg-sunken p-4 text-[0.8125rem] text-muted">
+          <div className="mb-4 whitespace-pre-wrap rounded-md bg-sunken p-4 text-[0.8125rem] text-muted">
             {notice}
           </div>
         ) : null}
         {application?.flagged_reason ? (
-          <div className="mb-4 flex items-start gap-2 rounded-lg border border-border bg-warning-tint p-3 text-[0.8125rem] text-warning">
+          <div className="mb-4 flex items-start gap-2 rounded-md bg-warning-tint p-3 text-[0.8125rem] text-warning">
             <AlertTriangle className="mt-0.5 size-4 shrink-0" strokeWidth={2.5} />
             <span>{application.flagged_reason} — a person should decide, not the form.</span>
           </div>
         ) : null}
         {application?.status === "disqualified" ? (
-          <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-border bg-sunken p-3 text-[0.8125rem] text-muted">
+          <div className="mb-4 flex flex-wrap items-center gap-3 rounded-md bg-sunken p-3 text-[0.8125rem] text-muted">
             <span>Disqualified — {application.disqualify_reason}.</span>
             <Button
               onClick={() =>
@@ -120,40 +155,6 @@ export default function CandidatePage() {
             </Button>
           </div>
         ) : null}
-
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <Segmented
-            value={tab}
-            onChange={setTab}
-            options={[
-              { value: "overview", label: "Overview" },
-              { value: "files", label: `Files (${candidate.attachments.length})` },
-              { value: "notes", label: "Notes" },
-              { value: "evaluations", label: "Evaluations" },
-              { value: "messages", label: "Messages" },
-              { value: "activity", label: "Activity" },
-            ]}
-          />
-          {application ? (
-            <Button
-              onClick={() =>
-                void api
-                  .screenOne(application.id)
-                  .then((result) =>
-                    setNotice(
-                      result.dispatched
-                        ? "Handed to your agent. Verdicts appear on the overview as it reads."
-                        : `${result.error ?? "Your agent could not be reached."}\n\n${result.brief}`,
-                    ),
-                  )
-                  .catch((err) => setError((err as Error).message))
-              }
-            >
-              <ScanSearch className="size-4" />
-              Screen
-            </Button>
-          ) : null}
-        </div>
 
         {tab === "overview" ? (
           <Overview candidate={candidate} application={application} onChange={load} setError={setError} />
@@ -200,7 +201,7 @@ function StageControl({
             .then(onChange)
             .catch((err) => setError((err as Error).message))
         }
-        className="w-40"
+        className="h-7! w-40"
       >
         {stages.map((stage) => (
           <option key={stage.id} value={stage.id}>
@@ -245,8 +246,8 @@ function StageControl({
               <Textarea name="note" placeholder="Anything the next person to open this profile should know." />
             </Field>
           </div>
-          <div className="flex justify-end gap-2 border-t border-border px-5 py-3">
-            <Button onClick={() => setRejecting(false)}>Cancel</Button>
+          <div className="flex justify-end gap-2 px-5 pb-5">
+            <Button variant="ghost" onClick={() => setRejecting(false)}>Cancel</Button>
             <Button type="submit" variant="danger">
               Disqualify
             </Button>
@@ -298,13 +299,13 @@ function Overview({
       <div className="space-y-4 lg:col-span-2">
         <Card>
           <Zone>
-            <Eyebrow
+            <CardTitle
               right={
                 screening?.score != null ? `${screening.met}/${screening.total} must-haves verified` : undefined
               }
             >
               Screening
-            </Eyebrow>
+            </CardTitle>
             {criteria.length === 0 ? (
               <p className="mt-3 text-sm text-muted">
                 This job has no requirements yet.{" "}
@@ -326,14 +327,14 @@ function Overview({
                   // anyone reaches the explanation underneath it.
                   const Icon = rejected ? ShieldAlert : result ? (VERDICT_ICON[result.verdict] ?? Minus) : Minus;
                   return (
-                    <div key={criterion.id} className="rounded-lg border border-border p-3">
+                    <div key={criterion.id} className="rounded-md shadow-edge p-3">
                       <div className="flex flex-wrap items-center gap-2">
                         <Icon
                           className={`size-4 shrink-0 ${
                             rejected
                               ? "text-danger"
                               : !result
-                                ? "text-faint"
+                                ? "text-muted"
                                 : result.verdict === "met"
                                   ? "text-success"
                                   : result.verdict === "not_met"
@@ -348,19 +349,19 @@ function Overview({
                           <span className="data text-[0.8125rem] text-muted">{result.value}</span>
                         ) : null}
                         {rejected ? <Badge tone="danger">unverified</Badge> : null}
-                        <span className="ml-auto text-[0.6875rem] text-faint">
+                        <span className="ml-auto text-xs text-muted">
                           {result ? (result.assessed_by === "agent" ? "screened by agent" : result.assessor || "by hand") : "not screened"}
                         </span>
                       </div>
 
                       {criterion.detail ? (
-                        <p className="mt-1 pl-6 text-[0.6875rem] text-faint">{criterion.detail}</p>
+                        <p className="mt-1 pl-6 text-xs text-muted">{criterion.detail}</p>
                       ) : null}
 
                       {result?.evidence_quote && !rejected ? (
-                        <blockquote className="mt-2 border-l-2 border-border pl-3 text-[0.8125rem] text-muted">
+                        <blockquote className="mt-2 rounded-sm bg-sunken px-3 py-2 text-[0.8125rem] text-muted">
                           &ldquo;{result.evidence_quote}&rdquo;
-                          <span className="ml-1 text-[0.6875rem] text-faint">
+                          <span className="ml-1 text-xs text-muted">
                             — {result.attachment_name ?? "CV"}
                             {result.page_no ? `, p${result.page_no}` : ""}
                           </span>
@@ -371,7 +372,7 @@ function Overview({
                         // The whole point of the app, made visible: an
                         // unverifiable claim is shown as unverified, never as
                         // a qualification, and it counts for nothing.
-                        <div className="mt-2 rounded-sm border border-border bg-danger-tint p-2 text-[0.75rem] text-danger">
+                        <div className="mt-2 rounded-sm bg-danger-tint p-2 text-[0.75rem] text-danger">
                           <strong>Unverified.</strong> {result?.rejected_reason}
                           {result?.evidence_quote ? (
                             <div className="mt-1 text-muted">Claimed: &ldquo;{result.evidence_quote}&rdquo;</div>
@@ -389,7 +390,7 @@ function Overview({
         {application && application.answers.length ? (
           <Card>
             <Zone>
-              <Eyebrow>Application answers</Eyebrow>
+              <CardTitle>Application answers</CardTitle>
               <dl className="mt-3 space-y-3">
                 {application.answers.map((answer) => {
                   const flagged =
@@ -397,9 +398,9 @@ function Overview({
                     answer.value.trim().toLowerCase() === answer.knockout_value.trim().toLowerCase();
                   return (
                     <div key={answer.question_id}>
-                      <dt className="text-xs font-semibold text-muted">{answer.prompt}</dt>
+                      <dt className="section-label">{answer.prompt}</dt>
                       <dd className="text-[0.8125rem]">
-                        {answer.value || <span className="text-faint">No answer</span>}
+                        {answer.value || <span className="text-muted">No answer</span>}
                         {flagged ? (
                           <Badge tone="warning">
                             <AlertTriangle className="size-3" strokeWidth={2.5} />
@@ -419,7 +420,7 @@ function Overview({
       <div className="space-y-4">
         <Card>
           <Zone>
-            <Eyebrow>Contact</Eyebrow>
+            <CardTitle>Contact</CardTitle>
             <dl className="mt-3 space-y-2 text-[0.8125rem]">
               <div className="flex justify-between gap-3">
                 <dt className="text-muted">Email</dt>
@@ -452,7 +453,7 @@ function Overview({
           </Zone>
 
           <Zone>
-            <Eyebrow>Consent</Eyebrow>
+            <CardTitle>Consent</CardTitle>
             <p className="mt-2 text-[0.8125rem]">
               {candidate.consent_status === "given" ? (
                 <Badge tone="success">Given{candidate.consent_at ? ` · ${candidate.consent_at.slice(0, 10)}` : ""}</Badge>
@@ -463,20 +464,20 @@ function Overview({
               )}
             </p>
             {candidate.retain_until ? (
-              <p className="mt-2 text-[0.6875rem] text-muted">Kept until {candidate.retain_until}.</p>
+              <p className="mt-2 text-xs text-muted">Kept until {candidate.retain_until}.</p>
             ) : (
-              <p className="mt-2 text-[0.6875rem] text-muted">In an active process — no deletion date.</p>
+              <p className="mt-2 text-xs text-muted">In an active process — no deletion date.</p>
             )}
           </Zone>
 
           <Zone>
-            <Eyebrow>Tags</Eyebrow>
+            <CardTitle>Tags</CardTitle>
             <TagEditor candidate={candidate} onChange={onChange} setError={setError} />
           </Zone>
 
           {fields.length ? (
             <Zone>
-              <Eyebrow>Profile</Eyebrow>
+              <CardTitle>Profile</CardTitle>
               <ProfileFields candidateId={candidate.id} values={fields} onSaved={setFields} />
             </Zone>
           ) : null}
@@ -485,14 +486,14 @@ function Overview({
         {candidate.applications.length > 1 ? (
           <Card>
             <Zone>
-              <Eyebrow right={`${candidate.applications.length}`}>Also applied to</Eyebrow>
+              <CardTitle right={`${candidate.applications.length}`}>Also applied to</CardTitle>
               <ul className="mt-2 space-y-1.5 text-[0.8125rem]">
                 {candidate.applications.map((a) => (
                   <li key={a.id} className="flex items-center justify-between gap-2">
                     <Link className="link truncate" to={`/applications/${a.id}`}>
                       {a.job_title}
                     </Link>
-                    <span className="shrink-0 text-[0.6875rem] text-muted">{a.stage_name ?? a.status}</span>
+                    <span className="shrink-0 text-xs text-muted">{a.stage_name ?? a.status}</span>
                   </li>
                 ))}
               </ul>
@@ -535,13 +536,13 @@ function TagEditor({
               type="button"
               onClick={() => void save(tags.filter((t) => t !== tag))}
               aria-label={`Remove the ${tag} tag`}
-              className="text-faint hover:text-foreground"
+              className="text-muted hover:text-foreground"
             >
               <X className="size-3" />
             </button>
           </span>
         ))}
-        {tags.length === 0 ? <span className="text-[0.8125rem] text-faint">None</span> : null}
+        {tags.length === 0 ? <span className="text-[0.8125rem] text-muted">None</span> : null}
       </div>
       <form
         className="mt-2 flex gap-2"
@@ -552,7 +553,7 @@ function TagEditor({
           setValue("");
         }}
       >
-        <Input value={value} onChange={(e) => setValue(e.target.value)} placeholder="Add a tag" className="h-8" />
+        <Input value={value} onChange={(e) => setValue(e.target.value)} placeholder="Add a tag" className="h-7!" />
         <Button type="submit">Add</Button>
       </form>
     </>
@@ -648,13 +649,13 @@ function Files({ candidate, onChange }: { candidate: FullCandidate; onChange: ()
   return (
     <Card>
       <Zone>
-        <Eyebrow right={`${candidate.attachments.length}`}>Documents</Eyebrow>
+        <CardTitle right={`${candidate.attachments.length}`}>Documents</CardTitle>
         {candidate.attachments.length === 0 ? (
           <Empty title="No files." hint="A CV is what screening evidence is checked against." />
         ) : (
           <ul className="mt-3 space-y-2">
             {candidate.attachments.map((file: Attachment) => (
-              <li key={file.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-border p-2.5">
+              <li key={file.id} className="flex flex-wrap items-center gap-2 rounded-md shadow-edge p-2.5">
                 <FileText className="size-4 shrink-0 text-faint" />
                 <a className="link text-[0.8125rem]" href={`/api/attachments/${file.id}/file`} target="_blank" rel="noopener">
                   {file.name}
@@ -669,7 +670,7 @@ function Files({ candidate, onChange }: { candidate: FullCandidate; onChange: ()
                 ) : (
                   <Badge tone="warning">not read</Badge>
                 )}
-                {file.extract_error ? <span className="text-[0.6875rem] text-muted">{file.extract_error}</span> : null}
+                {file.extract_error ? <span className="text-xs text-muted">{file.extract_error}</span> : null}
                 <div className="ml-auto flex items-center gap-1">
                   {file.extract_status !== "ready" ? (
                     <Button onClick={() => void api.extractAttachment(file.id).then(onChange)}>Read text</Button>
@@ -687,7 +688,7 @@ function Files({ candidate, onChange }: { candidate: FullCandidate; onChange: ()
           </ul>
         )}
 
-        <label className="mt-3 inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-sm border border-border bg-surface px-2 text-sm font-medium hover:bg-sunken">
+        <label className={`mt-3 ${buttonLinkClass}`}>
           <Upload className="size-4" />
           {busy ? "Reading…" : "Add a file"}
           <input
@@ -721,7 +722,7 @@ function Notes({ candidate, applicationId }: { candidate: FullCandidate; applica
   return (
     <Card>
       <Zone>
-        <Eyebrow>Add a note</Eyebrow>
+        <CardTitle>Add a note</CardTitle>
         <form
           className="mt-2 space-y-2"
           onSubmit={(e) => {
@@ -746,18 +747,18 @@ function Notes({ candidate, applicationId }: { candidate: FullCandidate; applica
         </form>
       </Zone>
       <Zone>
-        <Eyebrow right={`${notes.length}`}>Notes</Eyebrow>
+        <CardTitle right={`${notes.length}`}>Notes</CardTitle>
         {notes.length === 0 ? (
           <p className="mt-3 text-sm text-muted">Nothing yet.</p>
         ) : (
           <ul className="mt-3 space-y-3">
             {notes.map((note) => (
-              <li key={note.id} className="rounded-lg border border-border p-3">
+              <li key={note.id} className="rounded-md shadow-edge p-3">
                 <div className="flex items-center gap-2">
                   <Avatar name={note.author_name || "?"} size={20} />
                   <span className="text-[0.8125rem] font-medium">{note.author_name || "Someone"}</span>
                   {note.visibility === "private" ? <Chip>private</Chip> : null}
-                  <span className="ml-auto text-[0.6875rem] text-faint">{note.created_at.slice(0, 16)}</span>
+                  <span className="ml-auto text-xs text-muted">{note.created_at.slice(0, 16)}</span>
                 </div>
                 <p className="mt-1.5 whitespace-pre-wrap text-[0.8125rem]">{note.body}</p>
               </li>
@@ -793,7 +794,7 @@ function Evaluations({ application }: { application: FullApplication | null }) {
   return (
     <Card>
       <Zone>
-        <Eyebrow>Your evaluation</Eyebrow>
+        <CardTitle>Your evaluation</CardTitle>
         <form
           className="mt-2 space-y-3"
           onSubmit={(e) => {
@@ -810,10 +811,11 @@ function Evaluations({ application }: { application: FullApplication | null }) {
                 key={option.value}
                 type="button"
                 onClick={() => setOverall(option.value)}
-                className={`inline-flex h-8 items-center gap-1.5 rounded-sm border px-2 text-sm transition-colors ${
+                aria-pressed={overall === option.value}
+                className={`inline-flex h-7 items-center gap-1.5 rounded-sm pl-1.5 pr-2 text-sm transition-colors ${
                   overall === option.value
-                    ? "border-foreground bg-sunken font-medium text-foreground"
-                    : "border-border text-muted hover:bg-sunken"
+                    ? "bg-sunken font-medium text-foreground shadow-[inset_0_0_0_1px_var(--ring)]"
+                    : "bg-surface text-muted shadow-edge hover:bg-sunken"
                 }`}
               >
                 {option.tone === "success" ? <ThumbsUp className="size-3.5" /> : <ThumbsDown className="size-3.5" />}
@@ -829,7 +831,7 @@ function Evaluations({ application }: { application: FullApplication | null }) {
       </Zone>
 
       <Zone>
-        <Eyebrow right={data ? `${data.evaluations.length}` : undefined}>The team</Eyebrow>
+        <CardTitle right={data ? `${data.evaluations.length}` : undefined}>The team</CardTitle>
         {data?.hidden ? (
           <p className="mt-3 text-sm text-muted">
             {data.hidden} evaluation{data.hidden === 1 ? " is" : "s are"} hidden until you submit yours — so the first
@@ -842,12 +844,12 @@ function Evaluations({ application }: { application: FullApplication | null }) {
             {(data?.evaluations ?? []).map((evaluation) => {
               const option = OVERALL.find((o) => o.value === evaluation.overall);
               return (
-                <li key={evaluation.id} className="rounded-lg border border-border p-3">
+                <li key={evaluation.id} className="rounded-md shadow-edge p-3">
                   <div className="flex items-center gap-2">
                     <Avatar name={evaluation.author_name || "?"} size={20} />
                     <span className="text-[0.8125rem] font-medium">{evaluation.author_name || "Someone"}</span>
                     <Badge tone={option?.tone ?? "neutral"}>{option?.label ?? evaluation.overall}</Badge>
-                    <span className="ml-auto text-[0.6875rem] text-faint">{evaluation.created_at.slice(0, 10)}</span>
+                    <span className="ml-auto text-xs text-muted">{evaluation.created_at.slice(0, 10)}</span>
                   </div>
                   {evaluation.summary ? (
                     <p className="mt-1.5 whitespace-pre-wrap text-[0.8125rem]">{evaluation.summary}</p>
@@ -885,7 +887,7 @@ function Messages({ application }: { application: FullApplication | null }) {
   return (
     <Card>
       <Zone>
-        <Eyebrow>Write to this candidate</Eyebrow>
+        <CardTitle>Write to this candidate</CardTitle>
         {!canSend ? (
           <p className="mt-2 text-[0.8125rem] text-muted">
             No mail provider is configured, so this records the message and hands it to you to send. Add a provider key in
@@ -938,19 +940,19 @@ function Messages({ application }: { application: FullApplication | null }) {
       </Zone>
 
       <Zone>
-        <Eyebrow right={`${messages.length}`}>History</Eyebrow>
+        <CardTitle right={`${messages.length}`}>History</CardTitle>
         {messages.length === 0 ? (
           <p className="mt-3 text-sm text-muted">Nothing sent yet.</p>
         ) : (
           <ul className="mt-3 space-y-3">
             {messages.map((message) => (
-              <li key={message.id} className="rounded-lg border border-border p-3">
+              <li key={message.id} className="rounded-md shadow-edge p-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-[0.8125rem] font-medium">{message.subject}</span>
                   <Badge tone={message.status === "sent" ? "success" : message.status === "failed" ? "danger" : "neutral"}>
                     {message.status}
                   </Badge>
-                  <span className="ml-auto text-[0.6875rem] text-faint">{message.created_at.slice(0, 16)}</span>
+                  <span className="ml-auto text-xs text-muted">{message.created_at.slice(0, 16)}</span>
                 </div>
                 {message.error ? <p className="mt-1 text-[0.75rem] text-danger">{message.error}</p> : null}
                 <p className="mt-1.5 whitespace-pre-wrap text-[0.8125rem] text-muted">{message.body}</p>
@@ -975,7 +977,7 @@ function ActivityTab({ candidateId }: { candidateId: string }) {
   return (
     <Card>
       <Zone>
-        <Eyebrow right={`${rows.length}`}>Everything that happened</Eyebrow>
+        <CardTitle right={`${rows.length}`}>Everything that happened</CardTitle>
         <p className="mt-2 text-[0.8125rem] text-muted">
           The record of this application: who did what, when, and whether it was a person or the agent. This is the answer
           if the candidate ever asks.
@@ -986,7 +988,7 @@ function ActivityTab({ candidateId }: { candidateId: string }) {
               <Chip>{row.actor_kind}</Chip>
               <div className="min-w-0 flex-1">
                 <p className="text-[0.8125rem]">{row.summary}</p>
-                <p className="text-[0.6875rem] text-faint">
+                <p className="text-xs text-muted">
                   {row.actor_name || row.actor_kind} · {row.created_at.slice(0, 16)}
                 </p>
               </div>

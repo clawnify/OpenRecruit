@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ExternalLink, Plus } from "lucide-react";
 import { api, type Job } from "../api";
-import { Badge, Button, Empty, Field, Input, Modal, Select, Segmented, Toolbar } from "../components/ui";
+import { Badge, Button, Empty, Field, Input, Modal, Select, Segmented, SkeletonRows, Toolbar } from "../components/ui";
 
 const STATUS_TONE: Record<string, "success" | "warning" | "neutral"> = {
   published: "success",
@@ -62,7 +62,7 @@ export default function Jobs() {
             setSearch(e.target.value);
             void load(e.target.value);
           }}
-          className="hidden w-56 sm:block"
+          className="hidden h-7! w-56 sm:block"
         />
         <Button variant="primary" onClick={() => setCreating(true)}>
           <Plus className="size-4" />
@@ -87,10 +87,27 @@ export default function Jobs() {
               { value: "closed", label: "Closed" },
             ]}
           />
-          <span className="data text-[0.6875rem] text-faint">{published} live on the careers site</span>
+          <span className="data text-xs text-muted">{published} live on the careers site</span>
         </div>
 
-        {jobs && jobs.length === 0 ? (
+        {jobs && jobs.length === 0 && (search || status !== "all") ? (
+          <Empty
+            title="No jobs match."
+            hint={search ? `Nothing matches “${search}” in this view.` : "No job has this status."}
+            action={
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setSearch("");
+                  setStatus("all");
+                  void load("", "all");
+                }}
+              >
+                Clear the filter
+              </Button>
+            }
+          />
+        ) : jobs && jobs.length === 0 ? (
           <Empty
             title="No jobs yet."
             hint="A job holds its own pipeline, its requirements and its page on your careers site."
@@ -106,13 +123,13 @@ export default function Jobs() {
           // frame, so -mx-6 cancels the page padding and first:pl-6 puts the
           // text back in line with the furniture above it.
           <div className="-mx-6 overflow-x-auto">
-            <table className="w-full">
+            <table className="w-full whitespace-nowrap leading-5">
               <thead>
-                <tr className="border-y border-border bg-sunken text-left">
+                <tr className="border-b border-border text-left">
                   {["Job", "Department", "Location", "Status", "New", "In pipeline", "Hired"].map((heading, i) => (
                     <th
                       key={heading}
-                      className={`px-3 py-2.5 text-xs font-semibold tracking-[0.04em] text-muted first:pl-6 last:pr-6 ${i >= 4 ? "text-right" : ""}`}
+                      className={`h-8 px-3 text-[0.8125rem] font-medium text-muted first:pl-6 last:pr-6 ${i >= 4 ? "text-right" : ""}`}
                     >
                       {heading}
                     </th>
@@ -120,9 +137,10 @@ export default function Jobs() {
                 </tr>
               </thead>
               <tbody>
+                {!jobs ? <SkeletonRows columns={7} /> : null}
                 {(jobs ?? []).map((job) => (
-                  <tr key={job.id} className="border-t border-border hover:bg-sunken">
-                    <td className="px-3 py-2.5 first:pl-6">
+                  <tr key={job.id} className="border-b border-rule hover:bg-sunken">
+                    <td className="h-8 px-3 py-1.5 first:pl-6">
                       <Link to={`/jobs/${job.id}`} className="link text-[0.8125rem] font-medium">
                         {job.title}
                       </Link>
@@ -131,25 +149,25 @@ export default function Jobs() {
                           href={`/careers/${job.slug}`}
                           target="_blank"
                           rel="noopener"
-                          className="ml-1.5 inline-block align-middle text-faint hover:text-foreground"
+                          className="ml-1.5 inline-block align-middle text-muted hover:text-foreground"
                           aria-label={`Open the public page for ${job.title}`}
                         >
                           <ExternalLink className="size-3" />
                         </a>
                       ) : null}
                     </td>
-                    <td className="px-3 py-2.5 text-[0.8125rem] text-muted">{job.department || "—"}</td>
-                    <td className="px-3 py-2.5 text-[0.8125rem] text-muted">
+                    <td className="h-8 px-3 py-1.5 text-[0.8125rem] text-muted">{job.department || "—"}</td>
+                    <td className="h-8 px-3 py-1.5 text-[0.8125rem] text-muted">
                       {job.workplace === "remote"
                         ? "Remote"
                         : [job.location_city, job.location_country].filter(Boolean).join(", ") || "—"}
                     </td>
-                    <td className="px-3 py-2.5">
+                    <td className="h-8 px-3 py-1.5">
                       <Badge tone={STATUS_TONE[job.status] ?? "neutral"}>{job.status}</Badge>
                     </td>
-                    <td className="data px-3 py-2.5 text-right text-[0.8125rem]">{job.new_count ?? 0}</td>
-                    <td className="data px-3 py-2.5 text-right text-[0.8125rem]">{job.active_count ?? 0}</td>
-                    <td className="data px-3 py-2.5 text-right text-[0.8125rem] last:pr-6">{job.hired_count ?? 0}</td>
+                    <td className="data h-8 px-3 py-1.5 text-right text-[0.8125rem]">{job.new_count ?? 0}</td>
+                    <td className="data h-8 px-3 py-1.5 text-right text-[0.8125rem]">{job.active_count ?? 0}</td>
+                    <td className="data h-8 px-3 py-1.5 text-right text-[0.8125rem] last:pr-6">{job.hired_count ?? 0}</td>
                   </tr>
                 ))}
               </tbody>
@@ -204,11 +222,11 @@ export default function Jobs() {
               label="Country"
               hint="Two-letter code. Job search engines will not list a posting without one."
             >
-              <Input name="country" maxLength={2} placeholder="DE" className="uppercase" />
+              <Input name="country" maxLength={2} placeholder="DE" onInput={(e) => { e.currentTarget.value = e.currentTarget.value.toUpperCase(); }} />
             </Field>
           </div>
-          <div className="flex justify-end gap-2 border-t border-border px-5 py-3">
-            <Button onClick={() => setCreating(false)}>Cancel</Button>
+          <div className="flex justify-end gap-2 px-5 pb-5">
+            <Button variant="ghost" onClick={() => setCreating(false)}>Cancel</Button>
             <Button type="submit" variant="primary">
               Create draft
             </Button>

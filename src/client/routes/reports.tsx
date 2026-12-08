@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, type Job } from "../api";
-import { Card, Empty, Eyebrow, Segmented, Select, Stat, Toolbar, Zone } from "../components/ui";
+import { Card, Empty, CardTitle, Segmented, Select, SkeletonRows, Stat, Toolbar, Zone } from "../components/ui";
 
 type Report = Awaited<ReturnType<typeof api.reports>>;
 
@@ -17,11 +17,11 @@ function Bar({ label, value, max, meta }: { label: string; value: number; max: n
         <span className="truncate text-[0.8125rem]">{label}</span>
         <span className="data shrink-0 text-[0.8125rem]">
           {value}
-          {meta ? <span className="ml-1.5 text-[0.6875rem] text-muted">{meta}</span> : null}
+          {meta ? <span className="ml-1.5 text-xs text-muted">{meta}</span> : null}
         </span>
       </div>
       <div className="mt-1 h-1.5 rounded-full bg-sunken">
-        <div className="h-1.5 rounded-full bg-[var(--chart)]" style={{ width: `${width}%` }} />
+        <div className="h-1.5 rounded-full bg-chart" style={{ width: `${width}%` }} />
       </div>
     </li>
   );
@@ -57,7 +57,7 @@ export default function Reports() {
   return (
     <>
       <Toolbar title="Reports" subtitle="Where candidates come from, and where they stop">
-        <Select value={jobId} onChange={(e) => { setJobId(e.target.value); void load(e.target.value, days); }} className="w-52">
+        <Select value={jobId} onChange={(e) => { setJobId(e.target.value); void load(e.target.value, days); }} view className="max-w-52">
           <option value="">All jobs</option>
           {jobs.map((job) => (
             <option key={job.id} value={job.id}>
@@ -106,7 +106,7 @@ export default function Reports() {
         <div className="mt-4 grid gap-4 lg:grid-cols-2">
           <Card>
             <Zone>
-              <Eyebrow>Where candidates come from</Eyebrow>
+              <CardTitle>Where candidates come from</CardTitle>
               {report && report.sources.length === 0 ? (
                 <Empty title="No applications in this window." />
               ) : (
@@ -122,7 +122,7 @@ export default function Reports() {
                   ))}
                 </ul>
               )}
-              <p className="mt-2 text-[0.6875rem] text-faint">
+              <p className="mt-2 text-xs text-muted">
                 Volume is easy to get and easy to misread — the number that matters is the hire rate beside it.
               </p>
             </Zone>
@@ -130,7 +130,7 @@ export default function Reports() {
 
           <Card>
             <Zone>
-              <Eyebrow>How far people get</Eyebrow>
+              <CardTitle>How far people get</CardTitle>
               {report && report.funnel.length === 0 ? (
                 <Empty title="Nothing to chart yet." />
               ) : (
@@ -140,7 +140,7 @@ export default function Reports() {
                   ))}
                 </ul>
               )}
-              <p className="mt-2 text-[0.6875rem] text-faint">
+              <p className="mt-2 text-xs text-muted">
                 Everyone who ever reached the stage, not who is standing there now.
               </p>
             </Zone>
@@ -148,7 +148,7 @@ export default function Reports() {
 
           <Card>
             <Zone>
-              <Eyebrow>Why people are turned down</Eyebrow>
+              <CardTitle>Why people are turned down</CardTitle>
               {report && report.disqualify_reasons.length === 0 ? (
                 <Empty title="Nobody disqualified in this window." />
               ) : (
@@ -158,7 +158,7 @@ export default function Reports() {
                   ))}
                 </ul>
               )}
-              <p className="mt-2 text-[0.6875rem] text-faint">
+              <p className="mt-2 text-xs text-muted">
                 A pile of &ldquo;underqualified&rdquo; usually means the posting is wrong, not the applicants.
               </p>
             </Zone>
@@ -166,7 +166,7 @@ export default function Reports() {
 
           <Card>
             <Zone>
-              <Eyebrow>Volume over time</Eyebrow>
+              <CardTitle>Volume over time</CardTitle>
               {report && report.over_time.length === 0 ? (
                 <Empty title="Nothing to chart yet." />
               ) : (
@@ -188,16 +188,16 @@ export default function Reports() {
 
         <div className="mt-4">
           <div className="mb-3">
-            <span className="eyebrow">By job</span>
+            <h2 className="card-title">By job</h2>
           </div>
           <div className="-mx-6 overflow-x-auto">
-            <table className="w-full">
+            <table className="w-full whitespace-nowrap leading-5">
               <thead>
-                <tr className="border-y border-border bg-sunken text-left">
+                <tr className="border-b border-border text-left">
                   {["Job", "Status", "Page views", "Candidates", "Hired"].map((heading, i) => (
                     <th
                       key={heading}
-                      className={`px-3 py-2.5 text-xs font-semibold tracking-[0.04em] text-muted first:pl-6 last:pr-6 ${i >= 2 ? "text-right" : ""}`}
+                      className={`h-8 px-3 text-[0.8125rem] font-medium text-muted first:pl-6 last:pr-6 ${i >= 2 ? "text-right" : ""}`}
                     >
                       {heading}
                     </th>
@@ -205,13 +205,14 @@ export default function Reports() {
                 </tr>
               </thead>
               <tbody>
+                {!report ? <SkeletonRows columns={5} rows={4} /> : null}
                 {(report?.jobs ?? []).map((job) => (
-                  <tr key={job.id} className="border-t border-border hover:bg-sunken">
-                    <td className="px-3 py-2.5 text-[0.8125rem] first:pl-6">{job.title}</td>
-                    <td className="px-3 py-2.5 text-[0.8125rem] text-muted">{job.status}</td>
-                    <td className="data px-3 py-2.5 text-right text-[0.8125rem]">{job.views}</td>
-                    <td className="data px-3 py-2.5 text-right text-[0.8125rem]">{job.candidates}</td>
-                    <td className="data px-3 py-2.5 text-right text-[0.8125rem] last:pr-6">{job.hired}</td>
+                  <tr key={job.id} className="border-b border-rule hover:bg-sunken">
+                    <td className="h-8 px-3 py-1.5 text-[0.8125rem] first:pl-6">{job.title}</td>
+                    <td className="h-8 px-3 py-1.5 text-[0.8125rem] text-muted">{job.status}</td>
+                    <td className="data h-8 px-3 py-1.5 text-right text-[0.8125rem]">{job.views}</td>
+                    <td className="data h-8 px-3 py-1.5 text-right text-[0.8125rem]">{job.candidates}</td>
+                    <td className="data h-8 px-3 py-1.5 text-right text-[0.8125rem] last:pr-6">{job.hired}</td>
                   </tr>
                 ))}
               </tbody>

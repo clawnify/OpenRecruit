@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Plus } from "lucide-react";
 import { api, type Candidate, type Job, type TalentPool } from "../api";
-import { Avatar, Badge, Button, Empty, Field, Input, Modal, Pill, Select, Toolbar } from "../components/ui";
+import { Avatar, Badge, Button, Empty, Field, Input, Modal, Pill, Select, SkeletonRows, Toolbar } from "../components/ui";
 
 export default function Candidates() {
   const [candidates, setCandidates] = useState<Candidate[] | null>(null);
@@ -63,7 +63,7 @@ export default function Candidates() {
             setSearch(e.target.value);
             void load(e.target.value, pool);
           }}
-          className="hidden w-64 sm:block"
+          className="hidden h-7! w-64 sm:block"
         />
         <Button variant="primary" onClick={() => setAdding(true)}>
           <Plus className="size-4" />
@@ -76,14 +76,15 @@ export default function Candidates() {
 
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <span className="eyebrow">Talent pools</span>
+            <span className="section-label">Talent pools</span>
             <Select
               value={pool}
               onChange={(e) => {
                 setPool(e.target.value);
                 void load(search, e.target.value);
               }}
-              className="w-52"
+              view
+              className="max-w-52"
             >
               <option value="">Everyone</option>
               {pools.map((p) => (
@@ -94,10 +95,27 @@ export default function Candidates() {
             </Select>
             <PoolCreator onCreated={() => api.pools().then((r) => setPools(r.pools))} />
           </div>
-          <span className="data text-[0.6875rem] text-faint">{candidates?.length ?? 0} shown</span>
+          <span className="data text-xs text-muted">{candidates?.length ?? 0} shown</span>
         </div>
 
-        {candidates && candidates.length === 0 ? (
+        {candidates && candidates.length === 0 && (search || pool) ? (
+          <Empty
+            title="Nobody matches."
+            hint={search ? `Nobody matches “${search}” in this view.` : "This talent pool is empty."}
+            action={
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setSearch("");
+                  setPool("");
+                  void load("", "");
+                }}
+              >
+                Show everyone
+              </Button>
+            }
+          />
+        ) : candidates && candidates.length === 0 ? (
           <Empty
             title="Nobody here yet."
             hint="Applications from your careers site land here automatically, or add someone you already know."
@@ -110,13 +128,13 @@ export default function Candidates() {
           />
         ) : (
           <div className="-mx-6 overflow-x-auto">
-            <table className="w-full">
+            <table className="w-full whitespace-nowrap leading-5">
               <thead>
-                <tr className="border-y border-border bg-sunken text-left">
+                <tr className="border-b border-border text-left">
                   {["Name", "Headline", "Source", "Consent", "Tags", "Applications"].map((heading, i) => (
                     <th
                       key={heading}
-                      className={`px-3 py-2.5 text-xs font-semibold tracking-[0.04em] text-muted first:pl-6 last:pr-6 ${i === 5 ? "text-right" : ""}`}
+                      className={`h-8 px-3 text-[0.8125rem] font-medium text-muted first:pl-6 last:pr-6 ${i === 5 ? "text-right" : ""}`}
                     >
                       {heading}
                     </th>
@@ -124,9 +142,10 @@ export default function Candidates() {
                 </tr>
               </thead>
               <tbody>
+                {!candidates ? <SkeletonRows columns={6} /> : null}
                 {(candidates ?? []).map((candidate) => (
-                  <tr key={candidate.id} className="border-t border-border hover:bg-sunken">
-                    <td className="px-3 py-2.5 first:pl-6">
+                  <tr key={candidate.id} className="border-b border-rule hover:bg-sunken">
+                    <td className="h-8 px-3 py-1.5 first:pl-6">
                       <span className="flex items-center gap-2">
                         <Avatar name={candidate.name} size={24} />
                         <Link to={`/candidates/${candidate.id}`} className="link text-[0.8125rem] font-medium">
@@ -134,9 +153,9 @@ export default function Candidates() {
                         </Link>
                       </span>
                     </td>
-                    <td className="px-3 py-2.5 text-[0.8125rem] text-muted">{candidate.headline || "—"}</td>
-                    <td className="px-3 py-2.5 text-[0.8125rem] text-muted">{candidate.source.replace(/_/g, " ")}</td>
-                    <td className="px-3 py-2.5">
+                    <td className="h-8 px-3 py-1.5 text-[0.8125rem] text-muted">{candidate.headline || "—"}</td>
+                    <td className="h-8 px-3 py-1.5 text-[0.8125rem] text-muted">{candidate.source.replace(/_/g, " ")}</td>
+                    <td className="h-8 px-3 py-1.5">
                       {candidate.consent_status === "given" ? (
                         <Badge tone="success">given</Badge>
                       ) : candidate.consent_status === "withdrawn" ? (
@@ -145,14 +164,14 @@ export default function Candidates() {
                         <Badge tone="warning">not recorded</Badge>
                       )}
                     </td>
-                    <td className="px-3 py-2.5">
+                    <td className="h-8 px-3 py-1.5">
                       <span className="flex flex-wrap gap-1">
                         {(candidate.tags ?? []).slice(0, 3).map((tag) => (
                           <Pill key={tag}>{tag}</Pill>
                         ))}
                       </span>
                     </td>
-                    <td className="data px-3 py-2.5 text-right text-[0.8125rem] last:pr-6">
+                    <td className="data h-8 px-3 py-1.5 text-right text-[0.8125rem] last:pr-6">
                       {candidate.application_count ?? 0}
                     </td>
                   </tr>
@@ -193,13 +212,13 @@ export default function Candidates() {
                 ))}
               </Select>
             </Field>
-            <p className="text-[0.6875rem] text-faint">
+            <p className="text-xs text-muted">
               Their consent is recorded as <strong>not given</strong> — they have not seen a notice. Ask before you write
               to them.
             </p>
           </div>
-          <div className="flex justify-end gap-2 border-t border-border px-5 py-3">
-            <Button onClick={() => setAdding(false)}>Cancel</Button>
+          <div className="flex justify-end gap-2 px-5 pb-5">
+            <Button variant="ghost" onClick={() => setAdding(false)}>Cancel</Button>
             <Button type="submit" variant="primary">
               Add candidate
             </Button>
@@ -239,8 +258,8 @@ function PoolCreator({ onCreated }: { onCreated: () => void }) {
               <Input name="description" />
             </Field>
           </div>
-          <div className="flex justify-end gap-2 border-t border-border px-5 py-3">
-            <Button onClick={() => setOpen(false)}>Cancel</Button>
+          <div className="flex justify-end gap-2 px-5 pb-5">
+            <Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
             <Button type="submit" variant="primary">
               Create pool
             </Button>

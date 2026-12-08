@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { AlertTriangle, CalendarDays, CheckSquare, Clock, ScanSearch } from "lucide-react";
 import { api } from "../api";
-import { Avatar, Card, Empty, Eyebrow, Stat, Toolbar, Zone } from "../components/ui";
+import { Avatar, Badge, Card, Empty, CardTitle, Stat, Toolbar, Zone } from "../components/ui";
 
 type Data = Awaited<ReturnType<typeof api.dashboard>>;
 
@@ -56,7 +56,7 @@ export default function Dashboard() {
         </Card>
 
         {data && (data.overdue > 0 || data.flagged > 0) ? (
-          <div className="mt-4 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-warning-tint px-4 py-3 text-[0.8125rem] text-warning">
+          <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md bg-warning-tint px-4 py-3 text-[0.8125rem] text-warning">
             <AlertTriangle className="size-4 shrink-0" strokeWidth={2.5} />
             {data.overdue > 0 ? (
               <span>
@@ -70,7 +70,7 @@ export default function Dashboard() {
         <div className="mt-6 grid gap-4 lg:grid-cols-3">
           <Card className="lg:col-span-2">
             <Zone>
-              <Eyebrow right={data ? `${data.jobs.length}` : undefined}>Jobs</Eyebrow>
+              <CardTitle right={data ? `${data.jobs.length}` : undefined}>Jobs</CardTitle>
               {data && data.jobs.length === 0 ? (
                 <Empty title="No jobs open yet." hint="Open one and it appears on your careers site the moment you publish it." />
               ) : (
@@ -87,10 +87,10 @@ export default function Dashboard() {
                       </div>
                       <div className="flex shrink-0 items-center gap-4">
                         {job.new_count > 0 ? (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--primary)_28%,transparent)] bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] px-2 py-0.5 text-xs text-primary">
-                            <ScanSearch className="size-3" strokeWidth={2.5} />
+                          <Badge tone="info">
+                            <ScanSearch className="size-3.5" />
                             {job.new_count} new
-                          </span>
+                          </Badge>
                         ) : null}
                         <span className="data text-[0.8125rem] text-muted">{job.active_count}</span>
                       </div>
@@ -104,7 +104,7 @@ export default function Dashboard() {
           <div className="space-y-4">
             <Card>
               <Zone>
-                <Eyebrow>Coming up</Eyebrow>
+                <CardTitle>Coming up</CardTitle>
                 {data && data.interviews.length === 0 ? (
                   <p className="mt-3 text-sm text-muted">Nothing scheduled.</p>
                 ) : (
@@ -114,7 +114,7 @@ export default function Dashboard() {
                         <Avatar name={interview.candidate_name ?? "?"} size={24} />
                         <div className="min-w-0">
                           <p className="truncate text-[0.8125rem] font-medium">{interview.candidate_name}</p>
-                          <p className="flex items-center gap-1 text-[0.6875rem] text-muted">
+                          <p className="flex items-center gap-1 text-xs text-muted">
                             <CalendarDays className="size-3" />
                             {when(interview.starts_at)}
                           </p>
@@ -128,7 +128,7 @@ export default function Dashboard() {
 
             <Card>
               <Zone>
-                <Eyebrow right={data ? `${data.my_tasks} yours` : undefined}>Tasks</Eyebrow>
+                <CardTitle right={data ? `${data.my_tasks} yours` : undefined}>Tasks</CardTitle>
                 {data && data.tasks.length === 0 ? (
                   <p className="mt-3 text-sm text-muted">Nothing outstanding.</p>
                 ) : (
@@ -138,7 +138,7 @@ export default function Dashboard() {
                         <CheckSquare className="mt-0.5 size-3.5 shrink-0 text-faint" />
                         <div className="min-w-0">
                           <p className="truncate text-[0.8125rem]">{task.title}</p>
-                          <p className="flex items-center gap-1 text-[0.6875rem] text-muted">
+                          <p className="flex items-center gap-1 text-xs text-muted">
                             {task.candidate_name ? `${task.candidate_name} · ` : ""}
                             {task.due_at ? (
                               <>
