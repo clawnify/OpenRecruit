@@ -295,7 +295,7 @@
 
 /* ── The standalone sidebar (SDK <AppNav>) brought to the shell spec ──────
    The SDK injects its own <style> inside <aside class="cn-nav">: a white rail,
-   a 56px brand row and an active row tinted with --primary (ink here). These
+   rows inset 10px and an active row tinted with --primary (ink here). These
    rules sit at `aside.cn-nav …` so they beat that later same-specificity
    style. That specificity also reaches the horizontal strip the SDK draws on
    a phone, so the rail's GEOMETRY lives in the min-width block below; only
@@ -304,13 +304,9 @@ aside.cn-nav {
   background: var(--sunken);
   color: var(--foreground);
 }
-aside.cn-nav .cn-nav-brand {
-  height: 2.5rem;                       /* = the page toolbar, so the rule runs across */
-  padding: 0 1rem;
-  border-bottom: 1px solid var(--border);
-  font-size: 0.875rem;
-  font-weight: 600;
-}
+/* The SDK's brand row is already 40px, the page toolbar's height, so the
+   rule runs across; 16px in lines its glyph up with the row icons. */
+aside.cn-nav .cn-nav-brand { padding: 0 1rem; }
 aside.cn-nav a.cn-nav-brand:hover { background: rgba(0, 0, 0, 0.03); }
 aside.cn-nav .cn-nav-brand > svg { color: var(--accent); }
 aside.cn-nav .cn-nav-eyebrow {
@@ -343,6 +339,26 @@ aside.cn-nav .cn-nav-item[data-active] .cn-nav-count { color: var(--muted); }
   aside.cn-nav a.cn-nav-brand:hover,
   aside.cn-nav .cn-nav-item:hover { background: rgba(255, 255, 255, 0.04); }
   aside.cn-nav .cn-nav-item[data-active] { background: rgba(255, 255, 255, 0.06); }
+}
+
+/* On a phone the SDK hides the brand row, and with it the only way back to
+   the home page (the item marked `home`). Keep it as the strip's first stop. */
+@media (max-width: 767px) {
+  aside.cn-nav .cn-nav-brand {
+    display: flex;
+    flex-shrink: 0;
+    height: 1.75rem;
+    margin: 0.5rem 0 0.5rem 0.75rem;
+    padding: 0 0.625rem;
+    border-bottom: 0;
+    border-radius: 9px;
+    white-space: nowrap;
+  }
+  aside.cn-nav .cn-nav-brand[data-active] { background: rgba(0, 0, 0, 0.04); }
+  aside.cn-nav .cn-nav-groups { padding-left: 0.25rem; scrollbar-width: none; }
+}
+@media (max-width: 767px) and (prefers-color-scheme: dark) {
+  aside.cn-nav .cn-nav-brand[data-active] { background: rgba(255, 255, 255, 0.06); }
 }
 
 @media (min-width: 768px) {
