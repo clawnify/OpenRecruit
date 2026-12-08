@@ -3,16 +3,18 @@ import { Plus, Trash2, Upload } from "lucide-react";
 import { api, type MessageTemplate, type ProfileField, type Settings as SettingsData } from "../api";
 import {
   Badge,
+  buttonLinkClass,
   Button,
   Card,
   Empty,
-  Eyebrow,
+  CardTitle,
   Field,
   Input,
   Modal,
-  Segmented,
+  PageSkeleton,
   Select,
   Textarea,
+  Tabs,
   Toolbar,
   Zone,
 } from "../components/ui";
@@ -40,23 +42,22 @@ export default function Settings() {
     <>
       <Toolbar title="Settings" subtitle="Your careers site, how you hire, and what you keep" />
 
+      <Tabs
+        value={tab}
+        onChange={setTab}
+        options={[
+          { value: "careers", label: "Careers site" },
+          { value: "hiring", label: "Hiring" },
+          { value: "fields", label: "Profile fields" },
+          { value: "templates", label: "Messages" },
+          { value: "data", label: "Data & retention" },
+          { value: "agent", label: "Agent" },
+        ]}
+      />
+
       <div className="p-6">
         {error ? <p className="mb-4 text-sm text-danger">{error}</p> : null}
-
-        <div className="mb-4">
-          <Segmented
-            value={tab}
-            onChange={setTab}
-            options={[
-              { value: "careers", label: "Careers site" },
-              { value: "hiring", label: "Hiring" },
-              { value: "fields", label: "Profile fields" },
-              { value: "templates", label: "Messages" },
-              { value: "data", label: "Data & retention" },
-              { value: "agent", label: "Agent" },
-            ]}
-          />
-        </div>
+        {!settings && (tab === "careers" || tab === "hiring" || tab === "data") ? <PageSkeleton /> : null}
 
         {settings && tab === "careers" ? <Careers settings={settings} onSaved={load} /> : null}
         {settings && tab === "hiring" ? <Hiring settings={settings} onSaved={load} /> : null}
@@ -105,7 +106,7 @@ function Careers({ settings, onSaved }: { settings: SettingsData; onSaved: () =>
     >
       <Card>
         <Zone>
-          <Eyebrow>Your careers site</Eyebrow>
+          <CardTitle>Your careers site</CardTitle>
           <p className="mt-2 max-w-2xl text-[0.8125rem] text-muted">
             Live at{" "}
             <a className="link" href="/careers" target="_blank" rel="noopener">
@@ -150,7 +151,7 @@ function Careers({ settings, onSaved }: { settings: SettingsData; onSaved: () =>
             />
             <span>
               <span className="block text-[0.8125rem] font-medium">We recruit on behalf of clients</span>
-              <span className="mt-0.5 block text-[0.6875rem] text-muted">
+              <span className="mt-0.5 block text-xs text-muted">
                 For agencies. Job search results then list the employer as confidential, which is what Google asks of
                 an agency posting for a client it doesn&rsquo;t name.
               </span>
@@ -159,14 +160,14 @@ function Careers({ settings, onSaved }: { settings: SettingsData; onSaved: () =>
         </Zone>
 
         <Zone>
-          <Eyebrow>Logo</Eyebrow>
+          <CardTitle>Logo</CardTitle>
           <div className="mt-2 flex items-center gap-3">
             {settings.logo_key ? (
-              <img src="/api/careers/logo" alt="" className="h-8 w-auto rounded-sm border border-border" />
+              <img src="/api/careers/logo" alt="" className="h-8 w-auto rounded-sm shadow-edge" />
             ) : (
-              <span className="text-[0.8125rem] text-faint">None yet</span>
+              <span className="text-[0.8125rem] text-muted">None yet</span>
             )}
-            <label className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-sm border border-border bg-surface px-2 text-sm font-medium hover:bg-sunken">
+            <label className={buttonLinkClass}>
               <Upload className="size-4" />
               Upload
               <input
@@ -211,7 +212,7 @@ function Hiring({ settings, onSaved }: { settings: SettingsData; onSaved: () => 
   return (
     <Card>
       <Zone>
-        <Eyebrow>Fairer by default</Eyebrow>
+        <CardTitle>Fairer by default</CardTitle>
         <p className="mt-2 max-w-2xl text-[0.8125rem] text-muted">
           Two settings that cost nothing and change what your team sees before it forms an opinion.
         </p>
@@ -231,7 +232,7 @@ function Hiring({ settings, onSaved }: { settings: SettingsData; onSaved: () => 
           <input type="checkbox" checked={hide} onChange={(e) => setHide(e.target.checked)} className="mt-1" />
           <span>
             <span className="block text-[0.8125rem] font-medium">Hide colleagues&rsquo; evaluations until you submit yours</span>
-            <span className="mt-0.5 block text-[0.6875rem] text-muted">
+            <span className="mt-0.5 block text-xs text-muted">
               The first opinion in the room otherwise becomes everybody&rsquo;s, and four agreeing scorecards then read as
               four independent judgements.
             </span>
@@ -267,7 +268,7 @@ function Fields() {
   return (
     <Card>
       <Zone>
-        <Eyebrow>Fields on every candidate</Eyebrow>
+        <CardTitle>Fields on every candidate</CardTitle>
         <p className="mt-2 max-w-2xl text-[0.8125rem] text-muted">
           What your team tracks that no schema could have guessed — notice period, day rate, languages. There is
           deliberately no field for gender, nationality or age: diversity monitoring is a separate, anonymised exercise,
@@ -281,7 +282,7 @@ function Fields() {
         ) : (
           <ul className="space-y-2">
             {rows.map((row, index) => (
-              <li key={row.id || index} className="rounded-lg border border-border p-2.5">
+              <li key={row.id || index} className="rounded-md shadow-edge p-2.5">
                 <div className="flex items-start gap-2">
                   <div className="grid flex-1 gap-2 sm:grid-cols-[1fr_11rem]">
                     <Input
@@ -375,7 +376,7 @@ function Templates() {
   return (
     <Card>
       <Zone>
-        <Eyebrow right={`${templates.length}`}>Message templates</Eyebrow>
+        <CardTitle right={`${templates.length}`}>Message templates</CardTitle>
         <p className="mt-2 max-w-2xl text-[0.8125rem] text-muted">
           Placeholders: <code>{"{{candidate_name}}"}</code>, <code>{"{{first_name}}"}</code>, <code>{"{{job_title}}"}</code>,{" "}
           <code>{"{{company_name}}"}</code>, <code>{"{{stage_name}}"}</code>. A template is never sent on its own — a person
@@ -392,10 +393,10 @@ function Templates() {
         ) : (
           <ul className="space-y-2">
             {templates.map((template) => (
-              <li key={template.id} className="flex items-center gap-2 rounded-lg border border-border p-2.5">
+              <li key={template.id} className="flex items-center gap-2 rounded-md shadow-edge p-2.5">
                 <div className="min-w-0 flex-1">
                   <p className="text-[0.8125rem] font-medium">{template.name}</p>
-                  <p className="truncate text-[0.6875rem] text-muted">{template.subject || "No subject"}</p>
+                  <p className="truncate text-xs text-muted">{template.subject || "No subject"}</p>
                 </div>
                 <Button onClick={() => setEditing(template)}>Edit</Button>
                 <Button
@@ -455,7 +456,7 @@ function Templates() {
                 <Textarea name="body" defaultValue={active.body} className="min-h-48" />
               </Field>
             </div>
-            <div className="flex justify-end gap-2 border-t border-border px-5 py-3">
+            <div className="flex justify-end gap-2 px-5 pb-5">
               <Button
                 onClick={() => {
                   setEditing(null);
@@ -493,7 +494,7 @@ function Data({ settings, onSaved }: { settings: SettingsData; onSaved: () => Pr
   return (
     <Card>
       <Zone>
-        <Eyebrow>What applicants agree to</Eyebrow>
+        <CardTitle>What applicants agree to</CardTitle>
         <div className="mt-3 space-y-3">
           <Field label="Consent notice" hint="Shown beside the apply button and stored verbatim on every application.">
             <Textarea value={consent} onChange={(e) => setConsent(e.target.value)} className="min-h-20" />
@@ -505,7 +506,7 @@ function Data({ settings, onSaved }: { settings: SettingsData; onSaved: () => Pr
       </Zone>
 
       <Zone>
-        <Eyebrow>How long you keep applications</Eyebrow>
+        <CardTitle>How long you keep applications</CardTitle>
         <p className="mt-2 max-w-2xl text-[0.8125rem] text-muted">
           The clock starts when someone&rsquo;s last application closes — nobody in an active process has a deletion date.
           Six months is a common default in the EU, but the right number depends on where you hire.
@@ -529,7 +530,7 @@ function Data({ settings, onSaved }: { settings: SettingsData; onSaved: () => Pr
       </Zone>
 
       <Zone>
-        <Eyebrow right={retention ? `${retention.upcoming_count} due within 30 days` : undefined}>Due for erasure</Eyebrow>
+        <CardTitle right={retention ? `${retention.upcoming_count} due within 30 days` : undefined}>Due for erasure</CardTitle>
         {retention && retention.due_count === 0 ? (
           <p className="mt-3 text-sm text-muted">Nobody is past their retention period.</p>
         ) : (
@@ -561,8 +562,8 @@ function Data({ settings, onSaved }: { settings: SettingsData; onSaved: () => Pr
             There is no undo, and there is not meant to be — a soft delete would not satisfy the reason you are doing it.
           </p>
         </div>
-        <div className="flex justify-end gap-2 border-t border-border px-5 py-3">
-          <Button onClick={() => setConfirming(false)}>Cancel</Button>
+        <div className="flex justify-end gap-2 px-5 pb-5">
+          <Button variant="ghost" onClick={() => setConfirming(false)}>Cancel</Button>
           <Button
             variant="danger"
             onClick={() =>
@@ -594,7 +595,7 @@ function AgentSettings() {
   return (
     <Card>
       <Zone>
-        <Eyebrow>Who screens candidates</Eyebrow>
+        <CardTitle>Who screens candidates</CardTitle>
         <p className="mt-2 max-w-2xl text-[0.8125rem] text-muted">
           Screening is handed to your agent, which reads each CV and fills the requirements grid. It never moves anyone,
           rejects anyone or writes to anyone — those are refused at the API, not just discouraged.
