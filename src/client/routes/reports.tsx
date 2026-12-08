@@ -57,7 +57,7 @@ export default function Reports() {
   return (
     <>
       <Toolbar title="Reports" subtitle="Where candidates come from, and where they stop">
-        <Select value={jobId} onChange={(e) => { setJobId(e.target.value); void load(e.target.value, days); }} className="w-52">
+        <Select value={jobId} onChange={(e) => { setJobId(e.target.value); void load(e.target.value, days); }} className="h-8! w-52">
           <option value="">All jobs</option>
           {jobs.map((job) => (
             <option key={job.id} value={job.id}>

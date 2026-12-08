@@ -62,7 +62,7 @@ export default function Jobs() {
             setSearch(e.target.value);
             void load(e.target.value);
           }}
-          className="hidden w-56 sm:block"
+          className="hidden h-8! w-56 sm:block"
         />
         <Button variant="primary" onClick={() => setCreating(true)}>
           <Plus className="size-4" />

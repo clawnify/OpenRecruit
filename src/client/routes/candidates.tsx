@@ -63,7 +63,7 @@ export default function Candidates() {
             setSearch(e.target.value);
             void load(e.target.value, pool);
           }}
-          className="hidden w-64 sm:block"
+          className="hidden h-8! w-64 sm:block"
         />
         <Button variant="primary" onClick={() => setAdding(true)}>
           <Plus className="size-4" />

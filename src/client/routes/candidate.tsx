@@ -200,7 +200,7 @@ function StageControl({
             .then(onChange)
             .catch((err) => setError((err as Error).message))
         }
-        className="w-40"
+        className="h-8! w-40"
       >
         {stages.map((stage) => (
           <option key={stage.id} value={stage.id}>
