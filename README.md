@@ -127,6 +127,19 @@ Or use the button in the [Clawnify app directory](https://app.clawnify.com). Eac
 - **Calendar and mail sync** — interviews are recorded locally today; a provider integration slots in beside `interviews` rather than replacing it.
 - **Deliberately absent:** a job-board reselling layer. We can't resell board credits honestly, so the app ships the free distribution path instead — structured data, a feed, and a widget.
 
+<!-- clawnify:access:start -->
+## Sign-in and access
+
+On [Clawnify](https://clawnify.com), sign-in, access and roles are run by the platform, not written into this app: they are the code where one mistake exposes your data.
+
+- **One sign-in for every app.** Your team signs in to Clawnify once. This app has no login page, password reset or user table of its own.
+- **Private by default.** Only your workspace's members and agents can open it. Every other request is refused before it reaches the app's code. Owners can require two-factor sign-in.
+- **People and roles.** Each request carries the verified person (`user(c)` from `@clawnify/app`), and `members(env)` (0.4.20 and later) lists the workspace with names, photos and roles. `hasRole(c, "admin")` keeps an action to admins on Team plans and above.
+- **Public only where declared.** As shipped, `clawnify.json` opens these paths to anyone under `api.public_routes`: `/careers` (GET), `/careers/*` (GET), `/api/careers/apply` (POST), `/api/careers/jobs` (GET) and 5 more. Everything else stays private.
+
+Running this app outside Clawnify? There is no sign-in in the code, so put your own in front of it. [How access works](https://docs.clawnify.com/concepts/apps/#who-can-open-your-app)
+<!-- clawnify:access:end -->
+
 ## Licence
 
 MIT. See [LICENSE](LICENSE).
